@@ -93,6 +93,7 @@
             "TimeSeconds": 3
           },
           "CraftingTimeReductionModifier": 0.0,
+          "ExtraInputSlot": 1,
           "ExtraOutputSlot": 2
         },
         {
@@ -106,10 +107,12 @@
             "TimeSeconds": 3
           },
           "CraftingTimeReductionModifier": 0.2,
+          "ExtraInputSlot": 1,
           "ExtraOutputSlot": 2
         },
         {
           "CraftingTimeReductionModifier": 0.25,
+          "ExtraInputSlot": 1,
           "ExtraOutputSlot": 4
         }
       ]

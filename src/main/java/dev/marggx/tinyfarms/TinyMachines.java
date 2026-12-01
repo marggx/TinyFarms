@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionTyp
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
+import dev.marggx.tinyfarms.process.TinyFarmProcess;
 import dev.marggx.tinyfarms.process.TinyProcesses;
 
 import javax.annotation.Nonnull;
@@ -18,6 +19,9 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class TinyMachines {
+    public static final short REPAIR_SLOT = 1;
+    private static final String REPAIR_KIT_PREFIX = "Tool_Repair_Kit_";
+
     private TinyMachines() {}
 
     /**
@@ -36,6 +40,7 @@ public final class TinyMachines {
             machine.setLastTickGameTime(savedLastTick);
         }
         applyFuelFilter(machine);
+        applyRepairSlotFilter(machine);
     }
 
     /** Moves everything in the output into the container block directly below, if there is one. */
@@ -54,6 +59,44 @@ public final class TinyMachines {
         for (short slot = 0; slot < processingBench.getFuel().length; slot++) {
             fuelContainer.setSlotFilter(FilterActionType.ADD, slot, (actionType, container, slotIndex, stack) -> fuelAllowed(stack));
         }
+    }
+
+    /** The extra input slot that upgraded tiers get copies slot 0's ingredient filter; turn it into a repair kit slot. */
+    private static void applyRepairSlotFilter(@Nonnull ProcessingBenchBlock machine) {
+        var inputContainer = machine.getInputContainer();
+        if (inputContainer == null || inputContainer.getCapacity() <= REPAIR_SLOT) return;
+        inputContainer.setSlotFilter(FilterActionType.ADD, REPAIR_SLOT, (actionType, container, slotIndex, stack) -> stack == null || isRepairKit(stack));
+    }
+
+    private static boolean isRepairKit(@Nullable ItemStack stack) {
+        return stack != null && stack.getItemId() != null && stack.getItemId().startsWith(REPAIR_KIT_PREFIX);
+    }
+
+    /**
+     * Fully restores the fuel tool for {@code process} with one repair kit from the repair slot, once
+     * it can no longer pay {@code cost}.
+     *
+     * @return true if a tool was repaired
+     */
+    public static boolean tryRepairFuelTool(@Nonnull ProcessingBenchBlock machine, @Nonnull TinyFarmProcess process, double cost) {
+        var inputContainer = machine.getInputContainer();
+        var fuelContainer = machine.getFuelContainer();
+        if (inputContainer == null || fuelContainer == null || inputContainer.getCapacity() <= REPAIR_SLOT) return false;
+        var kit = inputContainer.getItemStack(REPAIR_SLOT);
+        if (!isRepairKit(kit)) return false;
+
+        for (short slot = 0; slot < fuelContainer.getCapacity(); slot++) {
+            var tool = fuelContainer.getItemStack(slot);
+            if (tool == null || tool.getMaxDurability() <= cost || isUsableTool(tool, cost)) continue;
+            if (!process.acceptsTool(tool.getItemId()) || tool.getItem() == null || !tool.getItem().isRepairable()) continue;
+            if (!inputContainer.removeItemStackFromSlot(REPAIR_SLOT, kit, 1).succeeded()) return false;
+            if (!fuelContainer.replaceItemStackInSlot(slot, tool, tool.withRestoredDurability(tool.getMaxDurability())).succeeded()) {
+                inputContainer.addItemStackToSlot(REPAIR_SLOT, kit.withQuantity(1));
+                return false;
+            }
+            return true;
+        }
+        return false;
     }
 
     private static boolean fuelAllowed(@Nullable ItemStack stack) {

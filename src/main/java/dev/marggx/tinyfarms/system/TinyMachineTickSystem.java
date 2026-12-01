@@ -170,6 +170,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
 
         double toolCost = process != null ? process.durabilityCost(tierLevel) : 0;
         boolean hasFuelSlots = processingBench.getFuel() != null;
+        if (hasFuelSlots && process != null) TinyMachines.tryRepairFuelTool(machine, process, toolCost);
         short fuelSlot = hasFuelSlots ? TinyMachines.findFuelToolSlot(machine, toolCost) : -1;
         boolean canProcess = false;
 
@@ -280,6 +281,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
 
     private boolean canCycle(@Nonnull ProcessingBenchBlock machine, @Nonnull CraftingRecipe recipe, @Nonnull TinyFarmProcess process,
                              short fuelSlot, double cost, @Nonnull List<ItemStack> outputStacks) {
+        TinyMachines.tryRepairFuelTool(machine, process, cost);
         if (!TinyMachines.isUsableTool(machine.getFuelContainer().getItemStack(fuelSlot), cost)) return false;
         if (!machine.getOutputContainer().canAddItemStacks(outputStacks, false, false)) return false;
         return !process.isConsumeInput() || !machine.getInputContainer()
