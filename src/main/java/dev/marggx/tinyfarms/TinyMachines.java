@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
 import dev.marggx.tinyfarms.process.TinyProcesses;
 
@@ -35,6 +36,15 @@ public final class TinyMachines {
             machine.setLastTickGameTime(savedLastTick);
         }
         applyFuelFilter(machine);
+    }
+
+    /** Moves everything in the output into the container block directly below, if there is one. */
+    public static void pushOutputBelow(@Nonnull ProcessingBenchBlock machine, @Nonnull World world, int x, int y, int z) {
+        var output = machine.getOutputContainer();
+        if (output == null || output.isEmpty()) return;
+        var below = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x, y - 1, z);
+        if (below == null) return;
+        output.moveAllItemStacksTo(below.getItemContainer());
     }
 
     private static void applyFuelFilter(@Nonnull ProcessingBenchBlock machine) {

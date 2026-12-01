@@ -31,7 +31,6 @@ import dev.marggx.tinyfarms.process.TinyFarmProcess;
 import dev.marggx.tinyfarms.process.TinyProcesses;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -157,6 +156,8 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
         var ctx = new Ctx(machine, benchBlock, blockStateInfo, processingBench, blockType, chunkStore, sectionRef, entityStore,
                 blockX, blockY, blockZ, rotationIndex, currentGameTime, benchBlock.getWindows(), blockType.getCurrentInteractionState());
 
+        TinyMachines.pushOutputBelow(machine, world, blockX, blockY, blockZ);
+
         machine.getProcessingSlots().clear();
         machine.checkForRecipeUpdate(benchBlock);
         var process = TinyProcesses.of(machine.getRecipe());
@@ -247,6 +248,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
             }
         }
 
+        TinyMachines.pushOutputBelow(machine, world, blockX, blockY, blockZ);
         machine.setLastTickGameTime(currentGameTime);
     }
 
