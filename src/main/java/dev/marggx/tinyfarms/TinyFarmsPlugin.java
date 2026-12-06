@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.ItemDropList;
 import dev.marggx.tinyfarms.interaction.OpenTinyMachineInteraction;
 import dev.marggx.tinyfarms.process.TinyFarmProcess;
 import dev.marggx.tinyfarms.process.TinyProcesses;
+import dev.marggx.tinyfarms.system.SoulCaptureSystem;
 import dev.marggx.tinyfarms.system.TinyMachineLifecycleSystem;
 import dev.marggx.tinyfarms.system.TinyMachineTickSystem;
 
@@ -59,6 +60,7 @@ public final class TinyFarmsPlugin extends JavaPlugin {
             }
         });
         getChunkStoreRegistry().registerSystem(new TinyMachineTickSystem(tinyMachineComponentType, BenchBlock.getComponentType()));
+        getEntityStoreRegistry().registerSystem(new SoulCaptureSystem());
         getChunkStoreRegistry().registerSystem(new TinyMachineLifecycleSystem(tinyMachineComponentType, BenchBlock.getComponentType()));
         getCodecRegistry(Interaction.CODEC).register("OpenTinyMachine", OpenTinyMachineInteraction.class, OpenTinyMachineInteraction.CODEC);
     }

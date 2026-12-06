@@ -13,6 +13,7 @@ powered by your tools, not fuel.
   tree's trunks plus sticks (softwood/spruce yields planks, like the vanilla resource)
 - Berry farming: red, winter and wet berry bushes produce berries
 - Crop farming: plant a crop seed (wheat, carrot, corn, potato, pumpkin and 9 more) and get that crop, with a chance of bonus Life Essence
+- Soul farming: craft an empty Soul Container (5 Voidheart + 10 Concentrated Life Essence at the Arcane Bench), hold it in your active hotbar or utility slot and kill a creature to capture its soul. Put the filled Soul Container into a Tiny Farm with a weapon as tool to get that creature's normal drops
 - Tool-powered: the fuel slot takes any tool, each finished cycle burns a bit of
   its durability, the input itself is never consumed
 - Your tools never break: the machine stops at 1 durability and leaves the tool intact

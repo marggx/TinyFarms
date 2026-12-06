@@ -1,2 +1,7 @@
 Bench_TinyFarm.name = Tiny Farm
 Bench_TinyFarm.description = A tiny farm machine. Drop in a resource and fuel it with a tool: each finished cycle burns tool durability and never consumes the resource. Upgradable for more output slots and gentler tools. From tier 2, a repair kit in the second input slot fully restores the tool when it runs low.
+
+TF_Soul_Container.name = Soul Container
+TF_Soul_Container.description = A vessel for a soul. Hold it empty in your active hotbar or utility slot and kill a creature to capture its soul. Once filled, put it into a Tiny Farm with a weapon as tool to harvest that creature's drops.
+TF_Soul_Container.filledName = Soul Container: {creature}
+TF_Soul_Container.captured = Captured the soul of {creature}.

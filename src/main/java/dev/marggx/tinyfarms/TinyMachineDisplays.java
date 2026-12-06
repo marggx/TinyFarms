@@ -1,13 +1,18 @@
 package dev.marggx.tinyfarms;
 
 import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.asset.type.model.config.Model;
+import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -19,11 +24,13 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import dev.marggx.tinyfarms.process.TinyFarmProcess;
 import dev.marggx.tinyfarms.process.TinyProcessDisplay;
 import dev.marggx.tinyfarms.process.TinyProcesses;
+import dev.marggx.tinyfarms.soul.Souls;
 import org.joml.Vector3d;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -57,17 +64,19 @@ public final class TinyMachineDisplays {
         }
 
         var settings = process != null ? process.getDisplay() : FALLBACK;
+        var modelAsset = settings.getType() == TinyProcessDisplay.Type.Soul ? Souls.modelAsset(inputStack) : null;
         var displayKey = process != null ? process.getId() : item.getId();
+        if (modelAsset != null) displayKey += ":" + modelAsset.getId() + ":" + inputStack.getMetadata().hashCode();
         var ref = state.displayRef;
 
         if (!displayKey.equals(state.displayKey) || (ref != null && !ref.isValid())) {
             despawn(world, state);
-            spawn(world, state, x, y, z, settings, item.getId(), displayKey, progress01);
+            spawn(world, state, x, y, z, settings, item.getId(), displayKey, progress01, modelAsset, Souls.attachments(inputStack));
             return;
         }
         if (ref == null) return;
 
-        float scale = scaleFor(settings, progress01);
+        float scale = scaleFor(settings, progress01, state.displayFit);
         if (Math.abs(scale - state.displayScale) <= SCALE_EPSILON) return;
         var scaleComponent = ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType());
         if (scaleComponent == null) return;
@@ -80,32 +89,51 @@ public final class TinyMachineDisplays {
         var ref = state.displayRef;
         state.displayRef = null;
         state.displayKey = null;
+        state.displayFit = 1f;
         if (ref == null) return;
         world.execute(() -> {
             if (ref.isValid()) ref.getStore().removeEntity(ref, RemoveReason.REMOVE);
         });
     }
 
-    private static float scaleFor(@Nonnull TinyProcessDisplay settings, float progress01) {
-        if (!settings.isGrowWithProgress()) return settings.getScaleMax();
-        return settings.getScaleMin() + Math.max(0f, Math.min(1f, progress01)) * (settings.getScaleMax() - settings.getScaleMin());
+    /** The entity scale that makes the model's largest bounding box dimension one block. */
+    private static float fitOf(@Nonnull ModelAsset asset) {
+        var box = asset.getBoundingBox();
+        double largest = box == null ? 1.0 : Math.max(box.width(), Math.max(box.height(), box.depth()));
+        return (float) (1.0 / (largest > 0 ? largest : 1.0));
+    }
+
+    /** The entity scale at {@code progress01}; {@code fit} converts the size in blocks for models, whose entity scale replaces the model scale. */
+    private static float scaleFor(@Nonnull TinyProcessDisplay settings, float progress01, float fit) {
+        float size = settings.isGrowWithProgress()
+                ? settings.getScaleMin() + Math.max(0f, Math.min(1f, progress01)) * (settings.getScaleMax() - settings.getScaleMin())
+                : settings.getScaleMax();
+        return size * fit;
     }
 
     private static void spawn(@Nonnull World world, @Nonnull TinyMachineState state, int x, int y, int z,
                               @Nonnull TinyProcessDisplay settings, @Nonnull String inputItemId,
-                              @Nonnull String displayKey, float progress01) {
+                              @Nonnull String displayKey, float progress01,
+                              @Nullable ModelAsset modelAsset, @Nullable Map<String, String> attachments) {
         var entityStore = world.getEntityStore();
         var uuid = displayUuid(world, x, y, z);
         var holder = EntityStore.REGISTRY.newHolder();
 
         var offset = settings.getOffset();
         var rotation = settings.getRotation();
+        var rotation3f = new Rotation3f((float) Math.toRadians(rotation[1]), (float) Math.toRadians(rotation[0]), (float) Math.toRadians(rotation[2]));
         holder.addComponent(TransformComponent.getComponentType(), new TransformComponent(
-                new Vector3d(x + 0.5 + offset[0], y + offset[1], z + 0.5 + offset[2]),
-                new Rotation3f((float) Math.toRadians(rotation[1]), (float) Math.toRadians(rotation[0]), (float) Math.toRadians(rotation[2]))));
+                new Vector3d(x + 0.5 + offset[0], y + offset[1], z + 0.5 + offset[2]), rotation3f));
 
         var blockKey = TinyProcesses.displayBlockKey(settings);
-        if (blockKey != null) {
+        float fit = 1f;
+        if (modelAsset != null) {
+            // A bare model entity; the entity scale replaces the model scale, so growth is just the entity scale like the other displays
+            fit = fitOf(modelAsset);
+            holder.addComponent(ModelComponent.getComponentType(), new ModelComponent(Model.createScaledModel(modelAsset, fit, attachments, null, true)));
+            holder.addComponent(HeadRotation.getComponentType(), new HeadRotation(rotation3f));
+            holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        } else if (blockKey != null) {
             // A pure block entity: an item component would make the client draw the item's own model instead
             holder.addComponent(BlockEntity.getComponentType(), new BlockEntity(blockKey));
         } else {
@@ -119,7 +147,8 @@ public final class TinyMachineDisplays {
                 holder.addComponent(BlockEntity.getComponentType(), new BlockEntity(itemId));
             }
         }
-        float scale = scaleFor(settings, progress01);
+        float scale = scaleFor(settings, progress01, fit);
+        state.displayFit = fit;
         holder.addComponent(EntityScaleComponent.getComponentType(), new EntityScaleComponent(scale));
         holder.addComponent(UUIDComponent.getComponentType(), new UUIDComponent(uuid));
         holder.ensureComponent(Intangible.getComponentType());

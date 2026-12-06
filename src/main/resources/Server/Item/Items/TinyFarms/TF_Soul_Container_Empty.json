@@ -1,0 +1,72 @@
+{
+  "TranslationProperties": {
+    "Name": "littlefarms.TF_Soul_Container.name",
+    "Description": "littlefarms.TF_Soul_Container.description"
+  },
+  "Icon": "Icons/ItemsGenerated/TF_Soul_Container_Empty.png",
+  "Quality": "Epic",
+  "ItemLevel": 30,
+  "Categories": [
+    "Items.Ingredients"
+  ],
+  "Model": "Items/SoulContainer/TF_Soul_Container.blockymodel",
+  "Texture": "Items/SoulContainer/TF_Soul_Container_Empty.png",
+  "PlayerAnimationsId": "Item",
+  "IconProperties": {
+    "Scale": 0.9,
+    "Rotation": [
+      0,
+      215,
+      0
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Scale": 1.2,
+  "Light": {
+    "Color": "#103",
+    "Radius": 1
+  },
+  "DropOnDeath": true,
+  "Utility": {
+    "Usable": true
+  },
+  "MaxStack": 1,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Voidheart",
+        "Quantity": 5
+      },
+      {
+        "ItemId": "Ingredient_Life_Essence_Concentrated",
+        "Quantity": 10
+      }
+    ],
+    "Output": [
+      {
+        "ItemId": "TF_Soul_Container_Empty"
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Id": "Arcanebench",
+        "Type": "Crafting",
+        "Categories": [
+          "Arcane_Misc"
+        ]
+      }
+    ],
+    "TimeSeconds": 5
+  }
+}

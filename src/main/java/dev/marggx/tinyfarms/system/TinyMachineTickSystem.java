@@ -29,6 +29,7 @@ import dev.marggx.tinyfarms.TinyMachineState;
 import dev.marggx.tinyfarms.TinyMachines;
 import dev.marggx.tinyfarms.process.TinyFarmProcess;
 import dev.marggx.tinyfarms.process.TinyProcesses;
+import dev.marggx.tinyfarms.soul.Souls;
 
 import javax.annotation.Nonnull;
 import java.time.Instant;
@@ -160,13 +161,15 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
 
         machine.getProcessingSlots().clear();
         machine.checkForRecipeUpdate(benchBlock);
+        var inputStack = machine.getInputContainer().getItemStack((short) 0);
         var process = TinyProcesses.of(machine.getRecipe());
+        if (process != null && process.isSoulDrops() && !Souls.hasSoul(inputStack)) process = null;
         var recipe = process != null ? machine.getRecipe() : null;
 
         float recipeTime = recipe != null ? machine.getRecipeTimeSeconds(tierLevel) : 0f;
         float progress01 = recipeTime > 0 ? machine.getInputProgress() / recipeTime : 0f;
         TinyMachineDisplays.update(world, machineState, blockX, blockY, blockZ,
-                machine.getInputContainer().getItemStack((short) 0), process, progress01);
+                inputStack, process, progress01);
 
         double toolCost = process != null ? process.durabilityCost(tierLevel) : 0;
         boolean hasFuelSlots = processingBench.getFuel() != null;
@@ -175,7 +178,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
         boolean canProcess = false;
 
         if (recipe != null) {
-            if (!machine.getOutputContainer().canAddItemStacks(process.worstCase(), false, false)) {
+            if (!machine.getOutputContainer().canAddItemStacks(process.worstCase(inputStack), false, false)) {
                 ctx.interrupt(true);
                 ctx.halt(false);
                 return;
@@ -220,7 +223,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
         int completions = 0;
         if (canProcess && fuelSlot >= 0) {
             machine.setActive(true, benchBlock, blockStateInfo);
-            completions = processCycles(machine, tierLevel, recipe, process, effectiveDt, fuelSlot);
+            completions = processCycles(machine, tierLevel, recipe, process, inputStack, effectiveDt, fuelSlot);
         } else if (machine.isActive()) {
             machine.setActive(false, benchBlock, blockStateInfo);
         }
@@ -254,16 +257,16 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
     }
 
     private int processCycles(@Nonnull ProcessingBenchBlock machine, int tierLevel, @Nonnull CraftingRecipe recipe,
-                              @Nonnull TinyFarmProcess process, float dt, short fuelSlot) {
+                              @Nonnull TinyFarmProcess process, ItemStack input, float dt, short fuelSlot) {
         if (dt <= 0) return 0;
-        var outputStacks = process.worstCase();
+        var outputStacks = process.worstCase(input);
         double cost = process.durabilityCost(tierLevel);
         float cycleTime = machine.getRecipeTimeSeconds(tierLevel);
 
         int completions = 0;
         if (cycleTime <= 0) {
             while (canCycle(machine, recipe, process, fuelSlot, cost, outputStacks)) {
-                completeOneCycle(machine, recipe, process, fuelSlot, cost);
+                completeOneCycle(machine, recipe, process, input, fuelSlot, cost);
                 completions++;
             }
             return completions;
@@ -271,7 +274,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
 
         float progress = machine.getInputProgress() + dt;
         while (progress >= cycleTime && canCycle(machine, recipe, process, fuelSlot, cost, outputStacks)) {
-            completeOneCycle(machine, recipe, process, fuelSlot, cost);
+            completeOneCycle(machine, recipe, process, input, fuelSlot, cost);
             progress -= cycleTime;
             completions++;
         }
@@ -288,11 +291,11 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
                 .getSlotMaterialsToRemove(process.inputMaterials(recipe), ProcessingBenchBlock.EXACT_RESOURCE_AMOUNTS, true).isEmpty();
     }
 
-    private void completeOneCycle(@Nonnull ProcessingBenchBlock machine, @Nonnull CraftingRecipe recipe, @Nonnull TinyFarmProcess process, short fuelSlot, double cost) {
+    private void completeOneCycle(@Nonnull ProcessingBenchBlock machine, @Nonnull CraftingRecipe recipe, @Nonnull TinyFarmProcess process, ItemStack input, short fuelSlot, double cost) {
         if (process.isConsumeInput()) {
             machine.getInputContainer().removeMaterials(process.inputMaterials(recipe), true, ProcessingBenchBlock.EXACT_RESOURCE_AMOUNTS, true);
         }
-        machine.getOutputContainer().addItemStacks(process.roll(), false, false, false);
+        machine.getOutputContainer().addItemStacks(process.roll(input), false, false, false);
         var fuelContainer = machine.getFuelContainer();
         var stack = fuelContainer.getItemStack(fuelSlot);
         if (stack != null) {

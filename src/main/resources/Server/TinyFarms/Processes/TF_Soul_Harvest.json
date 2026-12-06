@@ -1,0 +1,27 @@
+{
+  "Tool": [
+    "Weapon_"
+  ],
+  "DurabilityCost": 15.0,
+  "TierDiscount": 0.1,
+  "MaxDiscountTiers": 3,
+  "ConsumeInput": false,
+  "SoulDrops": true,
+  "Display": {
+    "Type": "Soul",
+    "Item": "TF_Soul_Container_Filled",
+    "ScaleMin": 0.25,
+    "ScaleMax": 0.8,
+    "GrowWithProgress": true,
+    "Offset": [
+      0,
+      0.05,
+      0
+    ],
+    "Rotation": [
+      0,
+      0,
+      0
+    ]
+  }
+}

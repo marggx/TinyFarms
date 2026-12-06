@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.ItemDrop;
 import com.hypixel.hytale.server.core.asset.type.item.config.container.ItemDropContainer;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
+import dev.marggx.tinyfarms.soul.Souls;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -45,13 +46,13 @@ public class TinyFarmProcess implements JsonAssetWithMap<String, DefaultAssetMap
             .addValidator(Validators.min(0))
             .add()
         .append(new KeyedCodec<>("ConsumeInput", Codec.BOOLEAN), (p, v) -> p.consumeInput = v, p -> p.consumeInput).add()
-        .append(new KeyedCodec<>("Drops", ItemDropContainer.CODEC, true), (p, v) -> p.drops = v, p -> p.drops)
-            .addValidator(Validators.nonNull())
-            .add()
+        .append(new KeyedCodec<>("Drops", ItemDropContainer.CODEC), (p, v) -> p.drops = v, p -> p.drops).add()
+        .append(new KeyedCodec<>("SoulDrops", Codec.BOOLEAN), (p, v) -> p.soulDrops = v, p -> p.soulDrops).add()
         .append(new KeyedCodec<>("Display", TinyProcessDisplay.CODEC, true), (p, v) -> p.display = v, p -> p.display)
             .addValidator(Validators.nonNull())
             .add()
         .validator((p, results) -> {
+            if (p.soulDrops == (p.drops != null)) results.fail("Set either Drops or SoulDrops");
             if (p.drops != null && p.drops.getAllDrops(new ArrayList<>()).isEmpty()) results.fail("Drops must drop something");
             if (p.tierDiscount * p.maxDiscountTiers >= 1.0) results.fail("TierDiscount * MaxDiscountTiers must stay below 1");
             if (p.tool != null) {
@@ -74,6 +75,7 @@ public class TinyFarmProcess implements JsonAssetWithMap<String, DefaultAssetMap
     private int maxDiscountTiers = 3;
     private boolean consumeInput;
     private ItemDropContainer drops;
+    private boolean soulDrops;
     private TinyProcessDisplay display;
     private volatile List<ItemStack> worstCase;
     private volatile InputMaterials inputMaterials;
@@ -107,9 +109,9 @@ public class TinyFarmProcess implements JsonAssetWithMap<String, DefaultAssetMap
         return consumeInput;
     }
 
-    @Nonnull
-    public ItemDropContainer getDrops() {
-        return drops;
+    /** Whether the drops are those of the NPC captured in the input item instead of the configured {@code Drops}. */
+    public boolean isSoulDrops() {
+        return soulDrops;
     }
 
     @Nonnull
@@ -117,15 +119,16 @@ public class TinyFarmProcess implements JsonAssetWithMap<String, DefaultAssetMap
         return display;
     }
 
-    /** Every item the drops can produce. */
+    /** Every item the configured drops can produce; empty for soul drops. */
     @Nonnull
     public List<ItemDrop> getAllDrops() {
-        return drops.getAllDrops(new ArrayList<>());
+        return drops == null ? List.of() : drops.getAllDrops(new ArrayList<>());
     }
 
-    /** One roll of the drops. */
+    /** One roll of the drops for {@code input}, the item in the machine's input slot. */
     @Nonnull
-    public List<ItemStack> roll() {
+    public List<ItemStack> roll(@Nullable ItemStack input) {
+        if (soulDrops) return Souls.roll(input);
         var random = ThreadLocalRandom.current();
         var configured = new ArrayList<ItemDrop>();
         drops.populateDrops(configured, random::nextDouble, id);
@@ -138,9 +141,10 @@ public class TinyFarmProcess implements JsonAssetWithMap<String, DefaultAssetMap
         return stacks;
     }
 
-    /** Maximum output of one cycle, used to check that the output container has room. */
+    /** Maximum output of one cycle for {@code input}, used to check that the output container has room. */
     @Nonnull
-    public List<ItemStack> worstCase() {
+    public List<ItemStack> worstCase(@Nullable ItemStack input) {
+        if (soulDrops) return Souls.worstCase(input);
         var cached = worstCase;
         if (cached != null) return cached;
         var stacks = new ArrayList<ItemStack>();

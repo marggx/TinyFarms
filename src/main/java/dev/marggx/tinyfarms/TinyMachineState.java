@@ -18,6 +18,7 @@ public final class TinyMachineState implements Component<ChunkStore> {
     @Nullable String displayKey;
     int displayGeneration;
     float displayScale;
+    float displayFit = 1f;
 
     public static ComponentType<ChunkStore, TinyMachineState> getComponentType() {
         return componentType;

@@ -59,6 +59,7 @@ public final class TinyProcesses {
                 errors.add("recipe " + recipe.getId() + " has no TinyFarmProcess");
                 continue;
             }
+            if (process.isSoulDrops()) continue;
             var dropItems = new HashSet<String>();
             for (var drop : process.getAllDrops()) {
                 if (drop == null || drop.getItemId() == null) continue;
@@ -80,7 +81,7 @@ public final class TinyProcesses {
                 }
             }
             var display = process.getDisplay();
-            if (display.getType() == TinyProcessDisplay.Type.Item) {
+            if (display.getType() != TinyProcessDisplay.Type.Block) {
                 if (Item.getAssetMap().getAsset(display.getItem()) == null) {
                     errors.add(id + ": display item " + display.getItem() + " does not exist");
                 }

@@ -1,0 +1,60 @@
+{
+  "TranslationProperties": {
+    "Name": "littlefarms.TF_Soul_Container.name",
+    "Description": "littlefarms.TF_Soul_Container.description"
+  },
+  "Icon": "Icons/ItemsGenerated/TF_Soul_Container_Filled.png",
+  "Quality": "Legendary",
+  "ItemLevel": 30,
+  "Categories": [
+    "Items.Ingredients"
+  ],
+  "Model": "Items/SoulContainer/TF_Soul_Container.blockymodel",
+  "Texture": "Items/SoulContainer/TF_Soul_Container_Filled.png",
+  "PlayerAnimationsId": "Item",
+  "IconProperties": {
+    "Scale": 0.9,
+    "Rotation": [
+      0,
+      215,
+      0
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": true
+  },
+  "Scale": 1.2,
+  "Light": {
+    "Color": "#0f4",
+    "Radius": 2
+  },
+  "Particles": [
+    {
+      "SystemId": "TF_Soul_Container",
+      "Scale": 1.0,
+      "PositionOffset": {
+        "Y": 0.15
+      }
+    }
+  ],
+  "DropOnDeath": true,
+  "Utility": {
+    "Usable": true
+  },
+  "MaxStack": 1,
+  "ResourceTypes": [
+    {
+      "Id": "TF_Soul"
+    }
+  ]
+}

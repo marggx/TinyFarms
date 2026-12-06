@@ -9,9 +9,13 @@ import com.hypixel.hytale.codec.validation.Validators;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** How the machine shows the input of a process inside its transparent block. */
+/**
+ * How the machine shows the input of a process inside its transparent block. A {@code Soul} display
+ * shows the captured creature's model, sized so its largest bounding box dimension is between
+ * {@code ScaleMin} and {@code ScaleMax} blocks; the {@code Item} is the fallback without a model.
+ */
 public class TinyProcessDisplay {
-    public enum Type { Block, Item }
+    public enum Type { Block, Item, Soul }
 
     public static final BuilderCodec<TinyProcessDisplay> CODEC = BuilderCodec.builder(TinyProcessDisplay.class, TinyProcessDisplay::new)
         .append(new KeyedCodec<>("Type", new EnumCodec<>(Type.class), true), (d, v) -> d.type = v, d -> d.type)
@@ -34,6 +38,7 @@ public class TinyProcessDisplay {
         .validator((d, results) -> {
             if (d.type == Type.Block && d.block == null) results.fail("Display of Type Block needs a Block");
             if (d.type == Type.Item && d.item == null) results.fail("Display of Type Item needs an Item");
+            if (d.type == Type.Soul && d.item == null) results.fail("Display of Type Soul needs an Item as fallback");
             if (d.offset == null || d.offset.length != 3) results.fail("Offset needs exactly 3 values");
             if (d.rotation == null || d.rotation.length != 3) results.fail("Rotation needs exactly 3 values");
             if (d.scaleMin > d.scaleMax) results.fail("ScaleMin must not be greater than ScaleMax");

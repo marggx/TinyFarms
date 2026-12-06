@@ -1,0 +1,10 @@
+{
+  "Spawners": [
+    { "SpawnerId": "TF_Soul_Glow" },
+    { "SpawnerId": "TF_Soul_Wisps" },
+    { "SpawnerId": "TF_Soul_Motes" }
+  ],
+  "BoundingRadius": 1,
+  "CullDistance": 24,
+  "IsImportant": false
+}
