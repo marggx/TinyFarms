@@ -22,6 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import dev.marggx.tinyfarms.TinyFarmsPlugin;
 import dev.marggx.tinyfarms.TinyMachines;
@@ -41,17 +42,16 @@ public final class OpenTinyMachineInteraction extends SimpleBlockInteraction {
         .build();
 
     @Override
-    protected void interactWithBlock(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull InteractionType type, @Nonnull InteractionContext context, @Nullable ItemStack itemInHand, @Nonnull Vector3i pos, @Nonnull CooldownHandler cooldownHandler) {
+    protected void interactWithBlock(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull InteractionType type, @Nonnull InteractionContext context, @Nullable ItemStack itemInHand, @Nonnull ChunkGrid chunkGrid, @Nonnull Vector3i pos, @Nonnull CooldownHandler cooldownHandler) {
         final var ref = context.getEntity();
         final var store = ref.getStore();
 
         final var playerComponent = commandBuffer.getComponent(ref, Player.getComponentType());
         if (playerComponent == null) return;
 
-        final var chunkStore = world.getChunkStore();
-        final var sectionRef = chunkStore.getChunkSectionReferenceAtBlock(pos.x, pos.y, pos.z);
+        final var sectionRef = chunkGrid.getChunkSectionReferenceAtBlock(pos.x, pos.y, pos.z);
         if (sectionRef == null || !sectionRef.isValid()) return;
-        final var chunkStoreStore = chunkStore.getStore();
+        final var chunkStoreStore = chunkGrid.getStore();
         final var blockEntityRef = BlockModule.getBlockEntity(chunkStoreStore, sectionRef, pos.x, pos.y, pos.z);
         if (blockEntityRef == null) return;
 
@@ -81,7 +81,7 @@ public final class OpenTinyMachineInteraction extends SimpleBlockInteraction {
         if (uuidComponent == null) return;
         final var uuid = uuidComponent.getUuid();
         final int rotationIndex = blockSection.getRotationIndex(pos.x, pos.y, pos.z);
-        final var window = new ProcessingBenchWindow(benchState, benchBlock, blockStateInfo, pos.x, pos.y, pos.z, rotationIndex, blockType);
+        final var window = new ProcessingBenchWindow(benchState, benchBlock, blockStateInfo, chunkGrid, pos.x, pos.y, pos.z, rotationIndex, blockType);
 
         final var windows = benchBlock.getWindows();
         if (windows.putIfAbsent(uuid, window) == null) {
@@ -90,7 +90,8 @@ public final class OpenTinyMachineInteraction extends SimpleBlockInteraction {
             if (playerComponent.getPageManager().setPageWithWindows(ref, store, Page.Bench, true, window)) {
                 window.registerCloseEvent(event -> {
                     windows.remove(uuid, window);
-                    final var currentSectionRef = world.getChunkStore().getChunkSectionReferenceAtBlock(pos.x, pos.y, pos.z);
+                    if (chunkGrid.isDisposed()) return;
+                    final var currentSectionRef = chunkGrid.getChunkSectionReferenceAtBlock(pos.x, pos.y, pos.z);
                     if (currentSectionRef == null || !currentSectionRef.isValid()) return;
                     final var currentBlockSection = currentSectionRef.getStore().getComponent(currentSectionRef, BlockSection.getComponentType());
                     if (currentBlockSection == null) return;
@@ -100,7 +101,7 @@ public final class OpenTinyMachineInteraction extends SimpleBlockInteraction {
                     final String interactionState = currentBlockType.getCurrentInteractionState();
 
                     if (windows.isEmpty() && !PROCESSING.equals(interactionState) && !PROCESS_COMPLETED.equals(interactionState)) {
-                        BlockOperations.setBlockInteractionState(chunkStore, currentSectionRef, pos.x, pos.y, pos.z,
+                        BlockOperations.setBlockInteractionState(chunkGrid, currentSectionRef, pos.x, pos.y, pos.z,
                             BenchBlock.getBaseBlockType(currentBlockType), benchBlock.getTierStateName(), false);
                     }
 
@@ -121,5 +122,5 @@ public final class OpenTinyMachineInteraction extends SimpleBlockInteraction {
     }
 
     @Override
-    protected void simulateInteractWithBlock(@Nonnull InteractionType type, @Nonnull InteractionContext context, @Nullable ItemStack itemInHand, @Nonnull World world, @Nonnull Vector3i targetBlock) {}
+    protected void simulateInteractWithBlock(@Nonnull InteractionType type, @Nonnull InteractionContext context, @Nullable ItemStack itemInHand, @Nonnull World world, @Nonnull ChunkGrid chunkGrid, @Nonnull Vector3i targetBlock) {}
 }

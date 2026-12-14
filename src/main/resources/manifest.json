@@ -12,7 +12,7 @@
     ],
     "Website": "marggx.dev",
     "Main": "dev.marggx.tinyfarms.TinyFarmsPlugin",
-    "ServerVersion": "^0.7.7",
+    "ServerVersion": "^0.8.1",
     "Dependencies": {
         "Hytale:AssetModule": "*",
         "Hytale:Crafting": "*"

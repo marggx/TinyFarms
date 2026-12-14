@@ -15,7 +15,7 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathSystems;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import dev.marggx.tinyfarms.soul.Souls;
 
 import javax.annotation.Nonnull;
@@ -26,7 +26,7 @@ public class SoulCaptureSystem extends DeathSystems.OnDeathSystem {
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
-        return Query.and(NPCEntity.getComponentType(), Query.not(Player.getComponentType()));
+        return Query.and(NPCComponent.getComponentType(), Query.not(Player.getComponentType()));
     }
 
     @Override
@@ -35,7 +35,7 @@ public class SoulCaptureSystem extends DeathSystems.OnDeathSystem {
         var killer = source.getRef();
         if (!killer.isValid() || store.getComponent(killer, Player.getComponentType()) == null) return;
 
-        var npc = store.getComponent(ref, NPCEntity.getComponentType());
+        var npc = store.getComponent(ref, NPCComponent.getComponentType());
         if (npc == null || npc.getRole() == null) return;
         var roleName = npc.getRoleName();
         var dropListId = npc.getRole().getDropListId();

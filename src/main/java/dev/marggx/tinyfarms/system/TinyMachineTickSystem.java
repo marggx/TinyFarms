@@ -22,6 +22,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import dev.marggx.tinyfarms.TinyMachineDisplays;
@@ -60,7 +61,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
 
     private record Ctx(ProcessingBenchBlock machine, BenchBlock benchBlock, BlockModule.BlockStateInfo blockStateInfo,
                        ProcessingBench bench, BlockType blockType, ChunkStore chunkStore, Ref<ChunkStore> sectionRef,
-                       Store<EntityStore> entityStore, int x, int y, int z, int rotationIndex, Instant gameTime,
+                       Store<EntityStore> entityStore, ChunkGrid chunkGrid, int x, int y, int z, int rotationIndex, Instant gameTime,
                        Map<UUID, BenchWindow> windows, String state) {
 
         boolean inState(String name) {
@@ -72,7 +73,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
         }
 
         void play(int soundEventIndex) {
-            machine.playSound(soundEventIndex, entityStore, blockType, rotationIndex, x, y, z);
+            machine.playSound(soundEventIndex, entityStore, chunkGrid, blockType, rotationIndex, x, y, z);
         }
 
         /** Leaves a running or completed state with the matching sound. */
@@ -134,6 +135,9 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
         var world = chunkStore.getWorld();
         var entityStore = world.getEntityStore().getStore();
 
+        var chunkGrid = ChunkGrid.getParentChunkGrid(store, sectionRef);
+        if (chunkGrid == null) return;
+
         // Vanilla upgrades only re-setup the vanilla component type; keep our machine in sync
         int tierLevel = benchBlock.getTierLevel();
         if (machineState.getTier() != tierLevel) {
@@ -155,7 +159,7 @@ public class TinyMachineTickSystem extends EntityTickingSystem<ChunkStore> {
         }
 
         var ctx = new Ctx(machine, benchBlock, blockStateInfo, processingBench, blockType, chunkStore, sectionRef, entityStore,
-                blockX, blockY, blockZ, rotationIndex, currentGameTime, benchBlock.getWindows(), blockType.getCurrentInteractionState());
+                chunkGrid, blockX, blockY, blockZ, rotationIndex, currentGameTime, benchBlock.getWindows(), blockType.getCurrentInteractionState());
 
         TinyMachines.pushOutputBelow(machine, world, blockX, blockY, blockZ);
 
