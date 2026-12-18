@@ -1,7 +1,7 @@
 {
     "Group": "Marggx",
     "Name": "TinyFarm",
-    "Version": "1.2.0",
+    "Version": "1.3.0",
     "Description": "This adds lots of tiny farms to automate any item",
     "Authors": [
         {
@@ -12,7 +12,7 @@
     ],
     "Website": "marggx.dev",
     "Main": "dev.marggx.tinyfarms.TinyFarmsPlugin",
-    "ServerVersion": "^0.8.1",
+    "ServerVersion": "^0.8.3",
     "Dependencies": {
         "Hytale:AssetModule": "*",
         "Hytale:Crafting": "*"
